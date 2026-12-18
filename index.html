@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Robot Ninja Controller</title>
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            color: white;
+            background-color: #10131a;
+        }
+
+        .controller {
+            width: min(92%, 440px);
+            margin: 30px auto;
+            padding: 24px;
+            border-radius: 20px;
+            background-color: #1c2230;
+            box-shadow: 0 8px 25px black;
+        }
+
+        h1 { margin-bottom: 5px; color: #ffcc00; }
+
+        .bt-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            margin: 14px 0 8px;
+            border-radius: 12px;
+            background-color: #121722;
+            font-size: 14px;
+        }
+
+        .bt-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+        }
+
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background-color: #f59e0b;
+            flex-shrink: 0;
+        }
+
+        .dot.connected { background-color: #22c55e; }
+        .dot.disconnected { background-color: #ef4444; }
+
+        .bt-btn {
+            min-height: auto;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            background-color: #2c3750;
+        }
+
+        #microbit-reply {
+            min-height: 18px;
+            margin: 4px 0 12px;
+            font-size: 13px;
+            color: #93c5fd;
+        }
+
+        .leg-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .tilt-leg { background-color: #e07a1f; }
+        .down-leg { background-color: #0e9f6e; }
+
+        .direction-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        button {
+            min-height: 68px;
+            padding: 10px 8px;
+            border: 2px solid transparent;
+            border-radius: 14px;
+            color: white;
+            background-color: #3178e0;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        button:active { transform: scale(0.95); }
+        button.active-cmd { border-color: #ffcc00; box-shadow: 0 0 12px rgba(255, 204, 0, 0.5); }
+        .empty { visibility: hidden; }
+        .stop { background-color: #d62828; }
+
+        .dance {
+            width: 100%;
+            margin-bottom: 20px;
+            background-color: #7b2cbf;
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        .send {
+            width: 100%;
+            margin-top: 10px;
+            background-color: #168a50;
+        }
+
+        .backend-config {
+            padding: 14px;
+            margin: 14px 0;
+            border-radius: 12px;
+            background-color: #121722;
+            text-align: left;
+        }
+
+        .backend-config label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .backend-config button {
+            width: 100%;
+            min-height: 42px;
+            margin-top: 8px;
+            background-color: #2c3750;
+        }
+
+        .backend-config p {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: #b8c2d6;
+        }
+
+        #status { min-height: 24px; color: #7ee8a8; }
+    </style>
+</head>
+
+<body>
+    <main class="controller">
+        <h1>Robot Ninja</h1>
+        <p>Bluetooth Control Panel</p>
+
+        <section class="backend-config">
+            <label for="api-base">Local Flask server address</label>
+            <input id="api-base"
+                   type="url"
+                   placeholder="http://127.0.0.1:5002">
+            <button type="button" onclick="saveBackendUrl()">
+                Connect to local app
+            </button>
+            <p>Run the Flask app on the same computer that connects to the micro:bit.</p>
+            <p id="backend-status"></p>
+        </section>
+
+        <div class="bt-bar">
+            <div class="bt-info">
+                <span id="bt-dot" class="dot"></span>
+                <span id="bt-status">Checking Bluetooth...</span>
+            </div>
+            <button id="bt-toggle" class="bt-btn" onclick="toggleBluetooth()">
+                Connect
+            </button>
+        </div>
+        <p id="microbit-reply"></p>
+
+        <div class="leg-controls">
+            <button id="btn-TILT" class="tilt-leg" onclick="sendCommand('TILT')">
+                Tilt Leg
+            </button>
+            <button id="btn-STAND" class="down-leg" onclick="sendCommand('STAND')">
+                Put Down Leg
+            </button>
+        </div>
+
+        <div class="direction-grid">
+            <button class="empty">Empty</button>
+            <button id="btn-F" onclick="sendCommand('F')">Move Forward</button>
+            <button class="empty">Empty</button>
+
+            <button id="btn-L" onclick="sendCommand('L')">Turn Left</button>
+            <button id="btn-S" class="stop" onclick="sendCommand('S')">STOP</button>
+            <button id="btn-R" onclick="sendCommand('R')">Turn Right</button>
+
+            <button class="empty">Empty</button>
+            <button id="btn-B" onclick="sendCommand('B')">Move Backward</button>
+            <button class="empty">Empty</button>
+        </div>
+
+        <button id="btn-DANCE" class="dance" onclick="sendCommand('DANCE')">
+            Ninja Dance
+        </button>
+
+        <h2>Send a message</h2>
+        <input id="message"
+               maxlength="20"
+               placeholder="Hello Ninja!">
+        <button class="send" onclick="sendMessage()">
+            Send Message
+        </button>
+        <p id="status">Ready</p>
+    </main>
+
+    <script>
+        const API_BASE_URL_KEY = "robotNinjaApiBaseUrl";
+        const onGitHubPages = window.location.hostname.endsWith(".github.io");
+        let apiBaseUrl = localStorage.getItem(API_BASE_URL_KEY);
+        if (apiBaseUrl === null) {
+            apiBaseUrl = onGitHubPages ? "http://127.0.0.1:5002" : "";
+        }
+        document.getElementById("api-base").value = apiBaseUrl;
+
+        let btConnected = false;
+
+        function apiUrl(path) {
+            return apiBaseUrl + path;
+        }
+
+        function saveBackendUrl() {
+            const input = document.getElementById("api-base");
+            const value = input.value.trim().replace(/\/+$/, "");
+            if (value) {
+                try {
+                    const parsed = new URL(value);
+                    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+                        throw new Error("Unsupported protocol");
+                    }
+                } catch (error) {
+                    document.getElementById("backend-status").textContent =
+                        "Enter a valid server URL, such as http://127.0.0.1:5002.";
+                    return;
+                }
+            }
+
+            apiBaseUrl = value;
+            localStorage.setItem(API_BASE_URL_KEY, apiBaseUrl);
+            document.getElementById("backend-status").textContent =
+                apiBaseUrl ? "Server address saved." : "Using this page's server.";
+            refreshStatus();
+        }
+
+        function setActiveButton(command) {
+            document.querySelectorAll("button.active-cmd").forEach((btn) => {
+                btn.classList.remove("active-cmd");
+            });
+            const active = document.getElementById("btn-" + command);
+            if (active) {
+                active.classList.add("active-cmd");
+            }
+        }
+
+        async function refreshStatus() {
+            try {
+                const response = await fetch(apiUrl("/api/robot"));
+                const data = await response.json();
+                btConnected = data.bt_connected;
+
+                const dot = document.getElementById("bt-dot");
+                const btStatus = document.getElementById("bt-status");
+                const btToggle = document.getElementById("bt-toggle");
+                const replyEl = document.getElementById("microbit-reply");
+
+                btStatus.textContent = data.bt_status || "Disconnected";
+                dot.className = "dot " + (btConnected ? "connected" : "disconnected");
+                btToggle.textContent = btConnected ? "Disconnect" : "Connect";
+
+                if (data.microbit_reply) {
+                    replyEl.textContent = "micro:bit: " + data.microbit_reply;
+                }
+            } catch (error) {
+                document.getElementById("bt-status").textContent =
+                    "Flask server offline";
+                document.getElementById("bt-dot").className = "dot disconnected";
+            }
+        }
+
+        async function toggleBluetooth() {
+            const url = btConnected ? "/api/bt/disconnect" : "/api/bt/connect";
+            await fetch(apiUrl(url), { method: "POST" });
+            refreshStatus();
+        }
+
+        async function sendCommand(command) {
+            setActiveButton(command);
+            try {
+                const response = await fetch(
+                    apiUrl("/api/set-command?command=" + command),
+                    { method: "POST" }
+                );
+                const data = await response.json();
+                document.getElementById("status").textContent = data.sent
+                    ? "Sent over Bluetooth: " + data.command
+                    : "Not connected to micro:bit (" + data.command + ")";
+            } catch (error) {
+                document.getElementById("status").textContent =
+                    "Cannot connect to the server.";
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("message");
+            const message = input.value.trim();
+
+            if (message === "") {
+                document.getElementById("status").textContent =
+                    "Please enter a message.";
+                return;
+            }
+
+            try {
+                const address = apiUrl("/api/set-message?message=" +
+                    encodeURIComponent(message));
+                const response = await fetch(address, { method: "POST" });
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    document.getElementById("status").textContent =
+                        data.error || "The AI request failed.";
+                    return;
+                }
+
+                if (data.action === "command") {
+                    setActiveButton(data.command);
+                    document.getElementById("status").textContent = data.sent
+                        ? "Robot command sent: " + data.command
+                        : "Command recognized: " + data.command +
+                          ", but the micro:bit is not connected.";
+                    input.value = "";
+                    return;
+                }
+
+                document.getElementById("status").textContent = data.sent
+                    ? "Message sent: " + data.message
+                    : "Not connected to micro:bit";
+                input.value = "";
+            } catch (error) {
+                document.getElementById("status").textContent =
+                    "Cannot connect to the server.";
+            }
+        }
+
+        refreshStatus();
+        setInterval(refreshStatus, 1000);
+    </script>
+</body>
+</html>
